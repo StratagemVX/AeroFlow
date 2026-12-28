@@ -1,0 +1,48 @@
+Reading JavaScript|A name for a value|let flight;|no variable|flight = undefined|Let creates a name. It has no value yet.|flight/VARIABLE
+|Assign a flight ID|flight = "AI302";|flight = undefined|flight = "AI302"|Read the right side first. Store it on the left.|flight/NAME AI302/VALUE
+|Text or number?|typeof flight|"AI302"|"string"|Quotes make this flight number a text label.|AI302/STRING 302/NUMBER
+Array basics|A row of values|let q = ["AI302", "6E215"];|no array|[AI302, 6E215]|Brackets form an array. Commas separate entries.|AI302/FIRST 6E215/SECOND
+|Count from zero|let second = q[1];|q[0] = AI302|second = 6E215|Index means position. The first index is zero.|AI302/INDEX_0 6E215/INDEX_1
+|Count the entries|let size = q.length;|last index = 1|size = 2|The dot selects a property. Length counts entries.|AI302/INDEX_0 6E215/INDEX_1
+Queue • enqueue|Find the next slot|let rear = q.length;|[AI302, 6E215]|rear = 2|The next free index equals the current length.|AI302/FRONT 6E215/INDEX_1 —/INDEX_2
+|Add a third flight|q.push("UK842");|size = 2|[AI302, 6E215, UK842]|Push appends at the rear. Length increases to 3.|AI302/FRONT 6E215/INDEX_1 UK842/REAR
+|Peek at the front|let first = q[0];|3 waiting requests|first = AI302  •  size = 3|A peek reads the first ID. Nobody moves.|AI302/FRONT 6E215/INDEX_1 UK842/REAR
+Queue • dequeue|Remove the front|let id = q.shift();|[AI302, 6E215, UK842]|id = AI302|Shift removes the oldest ID and returns it.|AI302/FRONT 6E215/NEXT UK842/REAR
+|Watch the indexes|q[0]  // read after shift|6E215 at 1  •  UK842 at 2|6E215 at 0  •  UK842 at 1|The same shift moves both remaining IDs left.|6E215/INDEX_0 UK842/INDEX_1
+|Check before removal|if (q.length > 0) q.shift();|test case   q = []|0 > 0 is false|Skip the removal when nobody is waiting.|EMPTY/SIZE_0
+Linked list • build|An empty chain|let head = null;|no records|head = null|Head points to the first node. Null means none.|head/START null/END
+|Create one record|let a = {id:"AI302", next:head};|head = null|a.next = null|Braces group two fields, an ID and a link.|AI302/ID null/NEXT
+|Connect the head|head = a;|head = null|head.id = AI302|The first record is also the last record.|head/START AI302/NODE null/END
+Linked list • insert|Keep the old head|let b = {id:"6E215", next:head};|head → AI302|b.next → AI302|Set the link first so the old list stays reachable.|6E215/NEW AI302/HEAD null/END
+|Move the start|head = b;|head → AI302|head → 6E215 → AI302|Only the starting reference changes.|6E215/HEAD AI302/NEXT null/END
+|Two different jobs|[head.id, q[0]]|list head = 6E215|queue front = AI302|The list tracks aircraft. The queue sets the order.|6E215/ACTIVE_LIST AI302/LANDING_LINE
+Linked list • search|Start at the head|let node = head;|target = AI302|node.id = 6E215|Use a temporary reference to keep head in place.|6E215/HEAD AI302/NEXT null/END
+|Follow the next link|node = node.next;|6E215 differs from AI302|node.id = AI302|The first ID differs, so move along one link.|6E215/HEAD AI302/MATCH null/END
+|Stop at a match|node.id === "AI302"|node.id = AI302|true  •  stop|If node becomes null, stop before reading its ID.|6E215/HEAD AI302/MATCH null/END
+Gate search|All gates occupied|let free = gates().find(g => !g.id);|A1 through A6 full|free = undefined|Find returns the first match or undefined.|A1/BUSY A2/BUSY A3/BUSY A4/BUSY A5/BUSY A6/BUSY
+|Protect the request|if (!free) return;|q = [6E215]|q = [6E215]|Keep the request until a gate opens.|6E215/WAIT HOLD/NO_GATE
+|Reserve the opening|free.id = q[0];|new search • A2.id = null|A2.id = 6E215|The next search will skip the reserved gate.|A1/BUSY A2/FREE A3/BUSY A4/BUSY A5/BUSY A6/BUSY
+Circular queue|Two slots in a ring|let runways = ["09L", "27L"];|turn = 0|runways[0] = 09L|Names stay fixed. Only the pointer moves.|09L/INDEX_0 27L/INDEX_1
+|Advance after zero|turn = (0 + 1) % 2;|0 + 1 = 1|1 % 2 = 1|Divide 1 by 2. The remainder is 1.|09L/INDEX_0 27L/INDEX_1
+|Wrap after one|turn = (1 + 1) % 2;|1 + 1 = 2|2 % 2 = 0|The remainder keeps the index in the ring.|09L/INDEX_0 27L/INDEX_1
+Runway allocation|Try the other slot|if (busy[r]) r = 1 - r;|r = 0  •  09L busy|r = 1  •  check 27L|With two slots, 1 minus r flips the index.|09L/BUSY 27L/CHECK
+|Both runways busy|if (busy[r]) return;|busy = [AI302, UK842]|6E215 still waiting|Stop before removing a request.|09L/AI302 27L/UK842
+|Assign a free runway|busy[1] = "6E215"; turn = (1+1)%2;|27L open  •  r = 1|27L = 6E215  •  turn = 0|Rotate from the slot actually used.|09L/AI302 27L/FREE
+Motion and time|A fraction of the route|let p = 0;|total route = 1|p = 0  •  0%|Zero is the start. One is the destination.|0%/START 50%/MIDPOINT 100%/END
+|Move six seconds|p += 6 / 24;|0 + 0.25|p = 0.25  •  25%|Plus equals adds a fraction to the old value.|0%/START 50%/MIDPOINT 100%/END
+|Add six more seconds|p += 6 / 24;|0.25 + 0.25|p = 0.50  •  50%|Two more six-second steps finish the route.|0%/START 50%/MIDPOINT 100%/END
+Linked list • delete|Identify the middle|let f = prev.next;|prev.id = 6E215|f.id = AI302|The middle node still points to UK842.|6E215/PREV AI302/LEAVING UK842/NEXT
+|Reconnect neighbors|prev.next = f.next;|6E215 → AI302 → UK842|6E215 → UK842|Copy the next link to bypass the departing node.|6E215/PREV AI302/LEAVING UK842/NEXT
+|When the head leaves|head = head.next;|head.id = 6E215|head.id = UK842|No node comes before the head. Move head itself.|6E215/HEAD UK842/NEXT null/END
+Priority queue|Append before sorting|urgent.push("EM202");|[EM101]  •  score 1|[EM101, EM202]|This line holds emergency requests only.|EM101/SCORE_1 EM202/SCORE_2
+|Rank by urgency|urgent.sort((a,b) => rank[b]-rank[a]);|a = EM202  •  b = EM101|1 − 2 = −1  •  EM202 first|A negative result puts a before b.|EM101/SCORE_1 EM202/SCORE_2
+|Resolve equal scores|urgent.sort((a,b) => rank[b]-rank[a]);|EM303 added  •  2 − 2 = 0|[EM202, EM303, EM101]|Stable sorting keeps earlier ties in front.|EM202/SCORE_2 EM101/SCORE_1 EM303/SCORE_2
+Copies and references|Two names, one object|let alias = airport;|airport.weather = 0|alias points to airport|Both names lead to the same record.|airport/NAME_1 alias/NAME_2
+|One shared change|alias.weather = 1;|0 = clear|airport.weather = 1|A link cannot preserve the old weather.|airport/CLEAR alias/CLEAR
+|An independent copy|let copy = structuredClone(airport);|airport.weather = 1|copy.weather = 1|Change the original to fog. The copy stays rainy.|airport/RAIN copy/RAIN
+Stack • push and pop|Push the first save|stack.push(structuredClone(s));|stack = []  •  s = clear|[clear]  •  then set rain|Save the state before each command.|CLEAR/SAVE_1
+|Push a second save|stack.push(structuredClone(s));|[clear]  •  s = rain|[clear, rain]  •  set fog|The newest checkpoint sits on top.|CLEAR/SAVE_1 RAIN/SAVE_2
+|Undo in reverse order|if (stack.length) s = stack.pop();|top = rain  •  s = fog|rain → clear  •  size = 0|Run twice to restore both. Skip a third pop.|CLEAR/SAVE_1 RAIN/SAVE_2
+Costs and tradeoffs|The cost of shifting|q.shift();|n = 3 flights|2 positions move left|Array shifts can take O(n) as the line grows.|AI302/INDEX_0 6E215/INDEX_1 UK842/INDEX_2
+|Search versus relink|prev.next = f.next;|find node   O(n) worst case|relink once known   O(1)|Here n counts all active records.|6E215/PREV AI302/LEAVING UK842/NEXT
+|Constant time|turn = (r + 1) % 2;|r = 1|turn = 0  •  O(1)|O(1) means the work stays constant as traffic grows.|09L/INDEX_0 27L/INDEX_1
