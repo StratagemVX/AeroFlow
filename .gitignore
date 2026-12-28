@@ -1,0 +1,12 @@
+node_modules/
+__pycache__/
+.venv/
+.DS_Store
+*.mp4
+*.wav
+*.m4a
+film/audio/
+film/h*.png
+film/metadata
+film/reels
+film/finalreels
