@@ -1,0 +1,10 @@
+# The simulator and its single-translation-unit headers are C17.
+*.c linguist-language=C linguist-detectable=true
+*.h linguist-language=C linguist-detectable=true
+
+# Third-party font renderer and separate video production tooling.
+stb_truetype.h linguist-vendored
+film/** linguist-detectable=false
+
+# Count the browser entry point as HTML.
+public/index.html linguist-language=HTML linguist-detectable=true
