@@ -1,125 +1,76 @@
-# AeroFlow · Airport traffic control simulator
+# AeroFlow · Airport & DSA in C17
 
-Follow an aircraft from approach to departure and see the JavaScript operations that move it through the airport. The simulator pairs an interactive 3D airfield with a live view of queues, linked lists, runway assignments and undo history.
+[Launch AeroFlow](https://aeroflow-dsa.vercel.app/) · [Open the code lab](https://aeroflow-dsa.vercel.app/?lab=1)
 
-![Daytime airport with live data structures and waiting times](docs/screenshots/simulator.png)
+![C simulator](docs/screenshots/c-dashboard.png)
 
-## Start here
+Select **Flight guide** to follow AI302 from arrival to departure. The same C simulator draws the airport, dashboard, code lab and controls in the browser and on desktop.
 
-Download and extract the project. Open **index.html** in a modern browser. The simulator runs locally without an account, API key or build step. For a local server, run this command from the project folder and visit [localhost:8000](http://127.0.0.1:8000/).
+On a phone, rotate to landscape or use **Zoom**. Tap **Pan**, drag to the panel you need, then tap **Use** to interact. **Fit** restores the overview. The arrows scroll inside the simulator. Tap a field to edit its contents using the phone keyboard.
 
-```sh
-python -m http.server 8000 --bind 127.0.0.1
-```
+## Run the browser build
 
-1. Select **Flight guide**. Follow AI302 through the seven stages. Predict which aircraft will move next before advancing.
-2. Return to **Live simulation**. Pause, add an aircraft, then request an emergency landing. Watch how the order changes. Undo the command to restore the saved airport.
-3. Select an entry in **Operation history** to inspect the values at that instant. Return to live mode to continue. Reviewing history and undoing a command are separate actions.
-4. Open **DSA Visualizer** to practice one data structure at a time. Compare the example to the simulator's live state. **Activity log** lists airport events.
-5. Open [the code lab](lab/AeroFlow-Code-Lab.html) locally for 50 steps with editable inputs. To see the worked examples in a terminal, run `node lab/AeroFlow-Examples.js` with Node.js 18 or newer.
+Serve the public folder with a local static server, for example VS Code Live Server. Open public/index.html through the server. Direct file URLs prevent the browser from fetching the module and fonts. The precompiled module is included. Vercel serves public as static files.
 
-![AI302 landing during the flight guide](docs/screenshots/guide.png)
+To rebuild from the project root with Zig 0.13.0 as the C compiler driver, run
 
-## What changes when AI302 lands?
+    zig cc -target wasm32-wasi -mexec-model=reactor -std=c17 -O3 -s -Wl,--export-dynamic -Wl,-z,stack-size=1048576 main.c -o public/airport.wasm
 
-A data structure is a way to organize values. Here a flight number can appear in several places because each place answers a different question. The queue says who is waiting. The active list says who is still at the airport.
+The source is C17. browser.h exposes the framebuffer and input functions. The HTML page loads the binary and fonts, displays the pixels, and passes time, touch, keyboard and mouse input to C. The small script there is browser integration. The queue ordering, aircraft motion, undo, guide, lessons and rendering stay in C. The public fonts are ASCII subsets of Liberation Sans renamed AeroPanel under the SIL Open Font License.
 
-| Operation in the guide | Before | After |
-| --- | --- | --- |
-| Read the front with `q[0]` | AI302, 6E215 | Same order. The result is AI302 |
-| Remove the request with `q.shift()` | AI302, 6E215 | 6E215. AI302 still has an active record |
-| Reserve the first free gate | A1 holds `null` | A1 holds AI302 |
-| Assign runway index 0 | Both free | 09L holds AI302 |
-| Advance the pointer | 0 | (0 + 1) % 2 = 1, so check 27L next |
-| Finish landing | AI302 is landing | 09L is free. AI302 is parked at A1 |
-| Finish turnaround | AI302 is parked | AI302 joins the departure queue |
-| Complete departure | AI302 is active | Release the gate and runway, then unlink AI302 |
+## Desktop build
 
-The scheduler checks for an available runway **before** removing a request. A landing also requires a free gate. If both runways are occupied, an emergency waits for a slot. It cannot interrupt a flight already moving. When both ordinary queues are eligible, the scheduler alternates between arrivals and departures.
+The same source can run without a browser. Keep the public folder beside the desktop executable so it can find the fonts.
 
-## Five data structures and why they fit
+## Try it in two minutes
 
-| Structure | Decision it supports | Implementation and cost |
-| --- | --- | --- |
-| Queue | Which regular request arrived first? | Separate arrival and departure arrays. Append with `push` in amortized O(1). Removing the front with `shift` can cost O(q) for q requests. |
-| Priority queue | Which emergency should go first? | Sort the emergency IDs by decreasing priority. Equal priorities retain arrival order. Each comparison performs two O(n) active-list lookups. |
-| Linked list | Which flights are active and which gate is free? | A node stores a record and a link to the next node. Inserting at the head takes O(1) pointer changes. Searching n aircraft or g gates takes O(n) or O(g). |
-| Stack | Which command should undo restore? | Save up to 30 snapshots. Pop the newest first. Copying a snapshot takes time and memory proportional to the saved state. |
-| Circular queue | Which runway should we check next? | A rotating index over two slots implements round-robin selection. Checking both is O(1). Busy slots are skipped. |
+- Pause. Open **Flight queues**, select **Emergency landing**, and enter a unique flight number. Use Ctrl+A to select the text and Tab to move to the next one. Choose Critical and request landing. Open Flight queues again to check the new order.
+- Select **Live simulator** to return to the top. **Undo** restores the airport before the command. **Back** and **Next step** inspect recorded operations. At the newest event Next step advances to the next change. **Go live** returns to the current simulation.
+- Drag the airport to rotate. Use the wheel over the field to zoom, or outside the field to scroll. Try Follow, Tower, Gates, 2D map, Night and the weather selector. Escape closes a dialog or expanded view. Space toggles playback. Arrow keys and Page Up/Down scroll.
+- Compare 24 seconds per route in clear weather with 34 in rain and 44 in fog. A parked plane waits 32 simulated seconds before requesting takeoff. Average wait includes waiting arrivals and departures.
+- Open **DSA Visualizer**. Select a topic and step through it. Scroll down for the prediction question. **Live airport** shows the actual structures. **C code lab** has 50 worked steps with editable flight IDs and emergency priority. Its examples are teaching snippets, not a compiler. **Activity log** retains the newest 100 events.
 
-These costs describe individual operations. Capturing the visual trace adds work. For example, the display copies state so you can review up to 100 operations without rerunning the simulation.
+## Follow AI302
 
-![Priority queue with an emergency and before and after values](docs/screenshots/priority.png)
+AI302 waits ahead of 6E215. Reading the front leaves both in line. Clearing AI302 removes its request while keeping its active flight record. Gate A1 is reserved. Runway 09L takes the landing, so the next runway check starts at 27L. After parking, AI302 joins the departure line. Takeoff releases the gate and removes its record. The last two stages add an emergency and undo that command.
 
-<details>
-<summary>View the other four guided exercises</summary>
+| Structure | C implementation in simulation.h | Cost |
+|---|---|---|
+| Linked list | head and next link aircraft by array index. Zero ends the chain. Gates use a second list. | Search O(n), change a known link O(1) |
+| Queue | Separate arrival and departure arrays. Append at the rear and shift after removing the front. | Append O(1), remove O(n) |
+| Priority queue | Insert a critical flight ahead of urgent flights, keeping equal priorities in order. | Insert O(n) |
+| Circular queue | Rotate two fixed runway IDs with (r + 1) % 2 and skip a busy runway. | O(1) |
+| Stack | Save up to 30 airport snapshots. Undo restores the latest one. | Copies one state per push or pop. At capacity the oldest snapshot is shifted out. |
 
-### First in, first out
+A landing needs a free gate and runway. Emergencies take precedence at the next eligible landing. They cannot interrupt a plane in motion. Routine arrivals and departures alternate when both are eligible.
 
-![Queue exercise](docs/screenshots/queue.png)
+## Compile from VS Code
 
-### Aircraft and gate links
+Open the extracted folder with **File > Open Folder**, then **Terminal > New Terminal**. Compile main.c only. The other modules are included as C headers. Run from this folder so the fonts can load.
 
-![Linked list exercise](docs/screenshots/linked-list.png)
+**Windows** with MinGW-w64 GCC on PATH. If needed, install MSYS2, open its UCRT64 terminal, run `pacman -S --needed mingw-w64-ucrt-x86_64-gcc` and add `C:\msys64\ucrt64\bin` to your user Path. Restart VS Code and check `gcc --version`. Then in PowerShell run
 
-### Last in, first out
+    gcc -std=c17 -O2 main.c -o AeroFlow.exe -mwindows -lgdi32 -luser32 -lm
+    .\AeroFlow.exe
 
-![Stack exercise](docs/screenshots/stack.png)
+**Linux** on Ubuntu or Debian
 
-### Runway rotation
+    sudo apt install build-essential libsdl2-dev
+    gcc -std=c17 -O2 main.c -o AeroFlow -lSDL2 -lm
+    ./AeroFlow
 
-![Circular queue exercise](docs/screenshots/circular.png)
+**Run the C tests** with GCC. On Windows launch .\check.exe in place of ./check. Tests write PPM screenshots to the current folder.
 
-</details>
+    gcc -std=c17 -O1 -DTEST main.c -lm -o check
+    ./check
 
-## Explore the airport
+## Source and scope
 
-Drag the view, zoom, follow an aircraft or switch to the map. Compare the runway lights at night with the daytime view. Change weather to see each route take 24 simulated seconds in clear conditions, 34 in rain or 44 in fog. Playback speed changes how fast simulated time passes.
+- main.c handles dashboard controls, inputs, navigation and history.
+- simulation.h manages flights, scheduling, snapshots and the seven-stage guide.
+- airport.h projects the airfield, aircraft, cameras and weather in software. draw.h draws shapes and text.
+- platform.h connects the renderer to Win32/GDI or SDL2. lessons.h holds the examples. test.h exercises the renderer and simulation.
+- stb_truetype.h is a third-party C font rasterizer with its license inside. Use only the bundled trusted AeroPanel fonts. Their license is in public/FONT-LICENSE.txt.
 
-| Night lighting | Rain |
-| --- | --- |
-| ![Night flight](docs/screenshots/night.png) | ![Rain over the airport](docs/screenshots/rain.png) |
-| **Overhead map** | **Activity log** |
-| ![Map](docs/screenshots/map.png) | ![Log](docs/screenshots/events.png) |
+The shared layout scales from a 1320 by 850 canvas. It recreates the web dashboard with new graphics and native input. The live state is in memory and resets on exit. The simulator holds 95 active flights, two runways and six gates. Long diagram rows are abbreviated. This is an educational simulation.
 
-### Live state and standalone practice
-
-| Live structures | Code lab |
-| --- | --- |
-| ![Live data](docs/screenshots/live.png) | ![Editable priority example](docs/screenshots/code-lab.png) |
-
-<details>
-<summary>Mobile screenshots at 390 CSS pixels wide</summary>
-
-<img src="docs/screenshots/mobile.png" width="320" alt="Mobile simulator"> <img src="docs/screenshots/mobile-practice.png" width="320" alt="Mobile practice">
-
-</details>
-
-## Read the source
-
-Start with [schedule()](trace.js). Follow the selected flight into [tick()](app.js) to see how elapsed time changes its position and state.
-
-| File | Responsibility |
-| --- | --- |
-| [index.html](index.html) | Page layout, controls and script loading |
-| [app.js](app.js) | Simulation clock, state, flight forms, map, metrics and undo |
-| [airfield.js](airfield.js) | Browser canvas renderer, 3D projection, aircraft, scenery and camera |
-| [trace.js](trace.js) and [trace.css](trace.css) | Dispatch, gate allocation, operation history and value comparisons |
-| [tour.js](tour.js) | Repeatable flight guide using the simulator scheduler |
-| [learn.js](learn.js) and [learn.css](learn.css) | Step-by-step practice and prediction exercises |
-| [lab](lab/) | Self-contained browser lesson and command-line examples |
-| [film](film/) | Optional nine-minute video production scripts and input specifications |
-
-The simulation runs in memory. Reloading resets the session. This is a teaching model with simplified motion, weather and scheduling. It is unsuitable for controlling real aircraft.
-
-## Verify and regenerate screenshots
-
-Use Python 3 and Chromium through Playwright. The test **rewrites** the 15 images in [docs/screenshots](docs/screenshots/).
-
-```sh
-python -m pip install playwright
-python -m playwright install chromium
-python tests/browser.py
-```
-
-Set `CHROMIUM_PATH` to use an existing Chromium executable. [The test](tests/browser.py) checks gate reservation and release, departure, emergency ordering with ties, undo, history limits, horizontal overflow and the lab's final waiting-time calculation. Desktop and mobile captures use browser viewports, not physical phone hardware.

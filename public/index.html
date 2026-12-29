@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,"><title>AeroFlow · Airport & DSA</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#14233c;font:16px Arial,sans-serif}
+main{overflow:auto;height:100dvh;display:flex;align-items:safe center;overscroll-behavior:none}
+canvas{width:min(100vw,155.29dvh);margin:auto;display:block;touch-action:none;flex:none;outline:none}
+nav{display:none}button,input{font:600 14px Arial;color:#164581;background:white;border:1px solid #cbd9ef;border-radius:8px;padding:10px}
+input{position:fixed;top:1%;left:10%;width:80%;font-size:17px;z-index:2}
+#state{position:absolute;inset:42% 0 auto;text-align:center}
+@media(pointer:coarse),(max-width:850px){
+nav{display:flex;justify-content:center;align-items:center;gap:4px;height:46px}
+main{height:calc(100dvh - 46px)}
+canvas{width:min(100vw,calc((100dvh - 46px)*1.5529))}
+main.read canvas{width:max(100vw,1056px)}
+main.pan canvas{touch-action:pan-x pan-y}
+button[aria-pressed=true]{color:white;background:#1461ea}
+}
+</style>
+<main><canvas width="1320" height="850" tabindex="0" aria-label="AeroFlow airport and data structure simulator"></canvas></main>
+<nav aria-label="Touch controls"><button id="fit">Fit</button><button id="read">Zoom</button><button id="pan" aria-pressed="false">Pan</button><button id="up" aria-label="Scroll up">↑</button><button id="dn" aria-label="Scroll down">↓</button></nav>
+<input id="entry" hidden autocomplete="off" aria-label="Edit selected field">
+<div id="state">Loading AeroFlow…</div>
+<script type="module">
+const $=s=>document.querySelector(s), c=$('canvas'),main=$('main'),ctx=c.getContext('2d',{alpha:false}),entry=$('#entry');
+let app,pan=false,active=null;
+async function file(name){
+ const res=await fetch('./'+name);if(!res.ok)throw Error(name);return new Uint8Array(await res.arrayBuffer());
+}
+function loadFont(data){
+ const p=app.allocate(data.length);new Uint8Array(app.memory.buffer,p,data.length).set(data);return p;
+}
+function draw(dt=0){
+ const p=app.render(dt);
+ ctx.putImageData(new ImageData(new Uint8ClampedArray(app.memory.buffer,p,1320*850*4),1320,850),0,0);
+}
+function point(e){
+ const r=c.getBoundingClientRect();return [Math.floor((e.clientX-r.left)*1320/r.width),Math.floor((e.clientY-r.top)*850/r.height)];
+}
+function readInput(){
+ const bytes=new Uint8Array(app.memory.buffer,app.entry(),24);
+ return String.fromCharCode(...bytes.subarray(0,bytes.indexOf(0)));
+}
+function sync(){
+ if(!app.editing()){entry.hidden=true;entry.blur();return}
+ entry.hidden=false;entry.value=readInput();entry.focus({preventScroll:true});entry.select();
+}
+entry.oninput=()=>{app.key(1);for(const ch of entry.value)app.key(ch.charCodeAt(0));if(entry.value!==readInput())entry.value=readInput()};
+function setup(){
+ c.onpointerdown=e=>{
+ if(pan||active!==null)return;
+ e.preventDefault();active=e.pointerId;c.setPointerCapture(active);
+ app.mouse(1,...point(e),0);draw();sync();
+ };
+ c.onpointermove=e=>{if(e.pointerId===active)app.mouse(0,...point(e),0)};
+ c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>{
+ if(e.pointerId===active){active=null;app.mouse(2,...point(e),0)}
+ };
+ c.onwheel=e=>{if(pan||e.ctrlKey)return;e.preventDefault();app.mouse(0,...point(e),-Math.sign(e.deltaY))};
+ window.onkeydown=e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(['Enter','Escape','Tab'].includes(e.key)&&app.info(1)){
+ e.preventDefault();app.key({Enter:13,Escape:27,Tab:9}[e.key]);sync();return}
+ if(e.target===entry||e.target.tagName==='BUTTON')return;
+ const dir={ArrowDown:60,ArrowUp:-60,PageDown:500,PageUp:-500}[e.key];
+ if(dir){e.preventDefault();app.movePage(dir)}
+ if([' ','+','-','Escape'].includes(e.key)){e.preventDefault();app.key(e.key==='Escape'?27:e.key.charCodeAt(0))}
+ };
+ function setPan(v){pan=v;main.classList.toggle('pan',v);$('#pan').setAttribute('aria-pressed',v);$('#pan').textContent=v?'Use':'Pan'}
+ $('#fit').onclick=()=>{setPan(false);main.classList.remove('read')};
+ $('#read').onclick=()=>{main.classList.add('read');setPan(false)};
+ $('#pan').onclick=()=>{main.classList.add('read');setPan(!pan)};
+ $('#up').onclick=()=>app.movePage(-340);$('#dn').onclick=()=>app.movePage(340);
+}
+try{
+ const [binary,a,b]=await Promise.all(['airport.wasm','Regular.ttf','Bold.ttf'].map(file));
+ const {instance}=await WebAssembly.instantiate(binary,{wasi_snapshot_preview1:{random_get(p,n){crypto.getRandomValues(new Uint8Array(app.memory.buffer,p,n));return 0}}});
+ app=instance.exports;app._initialize();app.start(loadFont(a),loadFont(b));setup();draw();if(new URLSearchParams(location.search).has('lab')){app.mouse(1,800,32,0);draw();app.mouse(2,800,32,0);}
+ $('#state').remove();c.dataset.ready='true';
+ let last=performance.now();
+ function frame(now){if(now-last>=30){draw(Math.min(.15,(now-last)/1000));last=now}requestAnimationFrame(frame)}
+ requestAnimationFrame(frame);
+}catch(error){$('#state').textContent='AeroFlow could not load. Refresh to retry.';console.error(error)}
+</script></html>
