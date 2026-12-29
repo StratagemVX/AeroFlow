@@ -1,4 +1,9 @@
-// AeroFlow - C17. Build main.c only. Headers split the simulator into modules.
+/* AeroFlow | C17
+ * Compile main.c as a single translation unit. The headers below contain
+ * the simulation, renderer and lessons shared by all three build targets.
+ * platform.h selects the native window, WebAssembly adapter or C tests.
+ * See README.md for the compiler flags for each target.
+ */
 #include <assert.h>
 #include <ctype.h>
 #include <math.h>
@@ -7,7 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
- 
+
 #include "simulation.h"
 #include "draw.h"
 #include "airport.h"
