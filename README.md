@@ -1,7 +1,17 @@
-# AeroFlow · Airport & DSA in C17
+# AeroFlow · Airport & DSA in C11
 
 [Launch AeroFlow](https://aeroflow-dsa.vercel.app/) · [Open the code lab](https://aeroflow-dsa.vercel.app/?lab=1)
 
+## Start on Windows in VS Code
+
+1. Extract the entire ZIP into a new folder. Open VS Code and select **File > Open Folder**. Select the folder containing **main.c**, **.vscode** and **public** together.
+2. Run `gcc --version` in **Terminal > New Terminal**. If GCC is missing, follow the setup instructions under **Compile from VS Code** below.
+3. Press **Ctrl+Shift+B** to compile and launch the desktop simulator. Choose **AeroFlow C11 - Build and run** if prompted. Close the running window before rebuilding.
+4. Select **Flight guide**. The desktop app runs offline. Keep both fonts in **public** beside the executable.
+
+The downloadable desktop bundle includes an unsigned x64 AeroFlow.exe for immediate use. GitHub source downloads require compilation. The Windows build uses C11, includes the wide-character declarations and loads the optional DPI function at runtime for compatibility with older MinGW libraries.
+
+If a tutorial shows `-std=c17`, use `-std=c11` instead. If the old error persists, confirm the open folder contains the updated platform.h and run `where.exe gcc` to check which compiler is first on your PATH.
 ![C simulator](docs/screenshots/c-dashboard.png)
 
 Select **Flight guide** to follow AI302 from arrival to departure. The same C simulator draws the airport, dashboard, code lab and controls in the browser and on desktop.
@@ -14,9 +24,9 @@ Serve the public folder with a local static server, for example VS Code Live Ser
 
 To rebuild from the project root with Zig 0.13.0 as the C compiler driver, run
 
-    zig cc -target wasm32-wasi -mexec-model=reactor -std=c17 -O3 -s -Wl,--export-dynamic -Wl,-z,stack-size=1048576 main.c -o public/airport.wasm
+    zig cc -target wasm32-wasi -mexec-model=reactor -std=c11 -O3 -s -Wl,--export-dynamic -Wl,-z,stack-size=1048576 main.c -o public/airport.wasm
 
-The source is C17. browser.h exposes the framebuffer and input functions. The HTML page loads the binary and fonts, displays the pixels, and passes time, touch, keyboard and mouse input to C. The small script there is browser integration. The queue ordering, aircraft motion, undo, guide, lessons and rendering stay in C. The public fonts are ASCII subsets of Liberation Sans renamed AeroPanel under the SIL Open Font License.
+The source is C11. browser.h exposes the framebuffer and input functions. The HTML page loads the binary and fonts, displays the pixels, and passes time, touch, keyboard and mouse input to C. The small script there is browser integration. The queue ordering, aircraft motion, undo, guide, lessons and rendering stay in C. The public fonts are ASCII subsets of Liberation Sans renamed AeroPanel under the SIL Open Font License.
 
 ## Desktop build
 
@@ -50,18 +60,18 @@ Open the extracted folder with **File > Open Folder**, then **Terminal > New Ter
 
 **Windows** with MinGW-w64 GCC on PATH. If needed, install MSYS2, open its UCRT64 terminal, run `pacman -S --needed mingw-w64-ucrt-x86_64-gcc` and add `C:\msys64\ucrt64\bin` to your user Path. Restart VS Code and check `gcc --version`. Then in PowerShell run
 
-    gcc -std=c17 -O2 main.c -o AeroFlow.exe -mwindows -lgdi32 -luser32 -lm
+    gcc -std=c11 -O2 main.c -o AeroFlow.exe -mwindows -lgdi32 -luser32 -lm
     .\AeroFlow.exe
 
 **Linux** on Ubuntu or Debian
 
     sudo apt install build-essential libsdl2-dev
-    gcc -std=c17 -O2 main.c -o AeroFlow -lSDL2 -lm
+    gcc -std=c11 -O2 main.c -o AeroFlow -lSDL2 -lm
     ./AeroFlow
 
 **Run the C tests** with GCC. On Windows launch .\check.exe in place of ./check. Tests write PPM screenshots to the current folder.
 
-    gcc -std=c17 -O1 -DTEST main.c -lm -o check
+    gcc -std=c11 -O1 -DTEST main.c -lm -o check
     ./check
 
 ## Source and scope

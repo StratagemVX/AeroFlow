@@ -5,6 +5,7 @@
 #include "test.h"
 #elif defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
+#include <wchar.h>
 #include <windows.h>
 #include <windowsx.h>
 static LRESULT CALLBACK message(HWND win, UINT msg, WPARAM w, LPARAM l) {
@@ -53,15 +54,26 @@ static LRESULT CALLBACK message(HWND win, UINT msg, WPARAM w, LPARAM l) {
 int WINAPI WinMain(HINSTANCE h, HINSTANCE old, LPSTR args, int show) {
   (void)old;
   (void)args;
-  SetProcessDPIAware();
+  /* Older MinGW import libraries lack SetProcessDPIAware. */
+  typedef BOOL (WINAPI *EnableDpiFn)(void);
+  HMODULE user32 = GetModuleHandleW(L"user32.dll");
+  if (user32) {
+    EnableDpiFn enableDpi =
+        (EnableDpiFn)GetProcAddress(user32, "SetProcessDPIAware");
+    if (enableDpi)
+      enableDpi();
+  }
   wchar_t path[32768];
-  GetModuleFileNameW(NULL, path, 32768);
+  DWORD length = GetModuleFileNameW(NULL, path, 32768);
+  if (!length || length >= 32768)
+    return 1;
   wchar_t *p = wcsrchr(path, L'\\');
   if (p) {
     *p = 0;
     SetCurrentDirectoryW(path);
   }
-  if (GetFileAttributesA("public/Regular.ttf") ==
+  if (GetFileAttributesA("public/Regular.ttf") == INVALID_FILE_ATTRIBUTES ||
+      GetFileAttributesA("public/Bold.ttf") ==
       INVALID_FILE_ATTRIBUTES) {
     MessageBoxA(
         NULL, "Extract the entire ZIP first. Keep public next to AeroFlow.exe.",

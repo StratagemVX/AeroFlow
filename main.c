@@ -1,4 +1,4 @@
-/* AeroFlow | C17
+/* AeroFlow | C11
  * Compile main.c as a single translation unit. The headers below contain
  * the simulation, renderer and lessons shared by all three build targets.
  * platform.h selects the native window, WebAssembly adapter or C tests.

@@ -1,4 +1,4 @@
-# The simulator and its single-translation-unit headers are C17.
+# The simulator and its single-translation-unit headers are C11.
 *.c linguist-language=C linguist-detectable=true
 *.h linguist-language=C linguist-detectable=true
 
