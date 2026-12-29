@@ -10,3 +10,11 @@ film/h*.png
 film/metadata
 film/reels
 film/finalreels
+
+# Native Raylib builds and an optional local SDK
+/AeroFlow
+/AeroFlow.exe
+/AeroFlow-legacy.exe
+/engine-test
+/engine-test.exe
+/raylib/
